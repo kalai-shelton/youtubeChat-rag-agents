@@ -26,7 +26,5 @@ const{transcript,video_id}=videoData
 
   const chunks = await splitter.splitDocuments(docs);
 
-  //Embedding the chunks
-
   await vectorStore.addDocuments(chunks);
 };

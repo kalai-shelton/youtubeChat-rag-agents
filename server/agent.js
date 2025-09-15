@@ -1,50 +1,25 @@
 import { ChatOpenAI, OpenAIEmbeddings } from "@langchain/openai";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
-import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { Document } from "@langchain/core/documents";
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import { MemoryVectorStore } from "langchain/vectorstores/memory";
-
+import { MemorySaver } from "@langchain/langgraph";
+import { vectorStore, addYTVideoToVectorStore } from "./embedings.js";
 import data from "./data.js";
 
-const video1 = data[0];
-const docs = [
-  new Document({
-    pageContent: video1.transcript,
-    metadata: { video_id: video1.video_id },
-  }),
-];
 
-const splitter = new RecursiveCharacterTextSplitter({
-  chunkSize: 1000,
-  chunkOverlap: 200,
-});
+await addYTVideoToVectorStore(data[0]);
+await addYTVideoToVectorStore(data[1]);
 
-const chunks = await splitter.splitDocuments(docs);
-
-//Embedding the chunks
-
-const embeddings = new OpenAIEmbeddings({
-  model: "text-embedding-3-large",
-});
-
-const vectorStore = new MemoryVectorStore(embeddings);
-await vectorStore.addDocuments(chunks);
-
-//Retrieve the chunks
-const retrievedDocs = await vectorStore.similaritySearch(
-  "what was this video all about",
-  1
-);
 //Tools
 const retrievedTool = tool(
-  async ({ query }) => {
-    console.log("query",query)
-    const retrievedDocs = await vectorStore.similaritySearch(query, 1);
-    const serializedDocs = retrievedDocs.map((doc)=>doc.pageContent)
+  async ({ query }, { configurable: { video_id } }) => {
+    console.log("query", query);
+    const retrievedDocs = await vectorStore.similaritySearch(query, 3, 
+      (doc)=>doc.metadata.video_id === video_id
+    );
+    const serializedDocs = retrievedDocs.map((doc) => doc.pageContent);
 
-    return serializedDocs
+    return serializedDocs;
   },
   {
     name: "retrieve",
@@ -60,9 +35,17 @@ const llm = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const agent = createReactAgent({ llm, tools: [retrievedTool] });
+const checkpointer = new MemorySaver();
 
-const results = await agent.invoke({
-  messages: [{ role: "user", content: "What is he explaining about?" }],
-});
+const agent = createReactAgent({ llm, tools: [retrievedTool], checkpointer });
+const video_id = "okHkUIW46ks";
+const results = await agent.invoke(
+  {
+    messages: [
+      { role: "user", content: "What is the first step to start with python?" },
+    ],
+  },
+  { configurable: { thread_id: 1, video_id } }
+);
 console.log(results.messages.at(-1)?.content);
+

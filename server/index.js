@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { agent } from "./agent.js";
-import { addYTVideoToVectorStore } from "./embeddings.js";
+// import { addYTVideoToVectorStore } from "./embedings.js";
 
 const port = process.env.PORT || 3000;
 
@@ -15,8 +15,8 @@ app.get("/", (req, res) => {
 });
 
 app.post("/generate", async (req, res) => {
-  const { query, thread_id } = req.body;
-  console.log(query, thread_id);
+  const { query, video_id, thread_id } = req.body;
+  console.log(query, video_id);
 
   const results = await agent.invoke(
     {
@@ -27,19 +27,19 @@ app.post("/generate", async (req, res) => {
         },
       ],
     },
-    { configurable: { thread_id } }
+    { configurable: { video_id, thread_id } }
   );
 
   res.send(results.messages.at(-1)?.content);
 });
 
-app.post("/webhook", async (req, res) => {
-  await Promise.all(
-    req.body.map(async (video) => addYTVideoToVectorStore(video))
-  );
+// app.post("/webhook", async (req, res) => {
+//   await Promise.all(
+//     req.body.map(async (video) => addYTVideoToVectorStore(video))
+//   );
 
-  res.send("OK");
-});
+//   res.send("OK");
+// });
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);

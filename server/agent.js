@@ -34,7 +34,7 @@ const llm = new ChatOpenAI({
 
 const checkpointer = new MemorySaver();
 
-const agent = createReactAgent({ llm, tools: [retrievedTool], checkpointer });
+export const agent = createReactAgent({ llm, tools: [retrievedTool], checkpointer });
 const video_id = "okHkUIW46ks";
 const results = await agent.invoke(
   {

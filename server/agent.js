@@ -7,15 +7,12 @@ import { vectorStore, addYTVideoToVectorStore } from "./embedings.js";
 import data from "./data.js";
 
 
-await addYTVideoToVectorStore(data[0]);
-await addYTVideoToVectorStore(data[1]);
-
 //Tools
 const retrievedTool = tool(
   async ({ query }, { configurable: { video_id } }) => {
-    console.log("query", query);
+ 
     const retrievedDocs = await vectorStore.similaritySearch(query, 3, 
-      (doc)=>doc.metadata.video_id === video_id
+    {video_id}
     );
     const serializedDocs = retrievedDocs.map((doc) => doc.pageContent);
 
